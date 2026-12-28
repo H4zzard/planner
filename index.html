@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6e7ea" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="description" content="Florescer 27 — sua vida inteira, em um planner só." />
+    <title>Florescer 27</title>
+    <script>
+      // aplica o tema salvo antes do primeiro paint, para não piscar
+      try {
+        var c = JSON.parse(localStorage.getItem('flo-theme-cache') || 'null')
+        if (c) {
+          for (var k in c.tokens) document.documentElement.style.setProperty(k, c.tokens[k])
+          if (c.dark) document.documentElement.classList.add('dark')
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
