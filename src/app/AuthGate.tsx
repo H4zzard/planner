@@ -42,15 +42,36 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return <Login sb={sb} inactive={status === 'inactive'} email={session?.user.email} />
 }
 
+/** Link mágico vencido ou já usado: o Supabase volta com #error_code=otp_expired na URL. */
+function readLinkError(): '' | 'expired' {
+  const h = new URLSearchParams(window.location.hash.slice(1))
+  const q = new URLSearchParams(window.location.search)
+  const code = h.get('error_code') ?? q.get('error_code') ?? h.get('error') ?? q.get('error')
+  if (!code) return ''
+  history.replaceState(null, '', window.location.pathname)
+  return 'expired'
+}
+const linkError = readLinkError()
+
 function Login({ sb, inactive, email: current }: { sb: SupabaseClient; inactive: boolean; email?: string }) {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
-  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<'' | 'not-buyer' | 'rate' | 'expired' | 'generic'>(linkError)
   const send = async () => {
     setError('')
-    const { error } = await sb.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: window.location.origin } })
-    if (error) setError('Não consegui enviar agora. Confira o e-mail e tente de novo.')
-    else setSent(true)
+    setSending(true)
+    const { error } = await sb.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
+    })
+    setSending(false)
+    if (!error) return setSent(true)
+    const msg = `${error.message} ${error.code ?? ''}`.toLowerCase()
+    // O gatilho no banco recusa quem não está em customers → o Supabase responde "Database error saving new user".
+    if (msg.includes('database error') || msg.includes('email_nao_comprador') || msg.includes('signups not allowed')) setError('not-buyer')
+    else if (error.status === 429 || msg.includes('rate limit') || msg.includes('security purposes')) setError('rate')
+    else setError('generic')
   }
   return (
     <div className="grid min-h-dvh place-items-center p-4">
@@ -95,9 +116,21 @@ function Login({ sb, inactive, email: current }: { sb: SupabaseClient; inactive:
             </h1>
             <p className="mt-2 text-sm text-muted">Use o e-mail da compra. Mandamos um link, sem senha.</p>
             <Field className="mt-6 text-left" type="email" required label="E-mail" placeholder="voce@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-            <Button type="submit" className="mt-5 w-full">
-              Receber link de acesso
+            {error === 'not-buyer' && (
+              <div className="glass-strong mt-3 rounded-2xl p-4 text-left text-sm">
+                <p>
+                  Não encontramos uma compra com <b>{email}</b>. Use o mesmo e-mail que você colocou no pagamento.
+                </p>
+                <a href={APP.checkoutUrl} className="mt-2 inline-block font-medium text-accent underline">
+                  Ainda não tenho → quero meu planner
+                </a>
+              </div>
+            )}
+            {error === 'rate' && <p className="mt-3 text-sm text-red-600">Muitas tentativas seguidas. Espere um minutinho e tente de novo.</p>}
+            {error === 'expired' && <p className="mt-3 text-sm text-red-600">Esse link já foi usado ou expirou. Peça um novo aqui embaixo.</p>}
+            {error === 'generic' && <p className="mt-3 text-sm text-red-600">Não consegui enviar agora. Confira o e-mail e tente de novo.</p>}
+            <Button type="submit" disabled={sending} className="mt-5 w-full">
+              {sending ? 'Enviando…' : 'Receber link de acesso'}
             </Button>
           </form>
         )}

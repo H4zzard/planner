@@ -35,11 +35,16 @@ Além disso, o **Adicionar rápido** (botão + ou ⌘K) entende frases como "gas
 
 ## Colocar à venda (passo a passo)
 
-### 1. Supabase (login de quem comprou), grátis
-1. Crie um projeto em supabase.com.
-2. Em **SQL Editor**, rode `supabase/schema.sql`.
-3. Em **Authentication → URL Configuration**, coloque a URL do seu site (ex.: `https://florescer.vercel.app`) em *Site URL* e em *Redirect URLs*.
-4. Copie *Project URL* e *anon key* (Settings → API) para o `.env` (veja `.env.example`) e para as variáveis da Vercel.
+### 1. Supabase (login de quem comprou)
+O projeto **planner-27** já está criado e configurado: SQL rodado, `.env` local preenchido, Site URL `http://localhost:5173`.
+
+**Como funciona a trava:** o login é só por magic link (sem senha). Um gatilho no banco (`only_customers_can_sign_up`, em `supabase/schema.sql`) recusa criar login para qualquer e-mail que não esteja na tabela `customers` com status `active`, então quem não comprou nem recebe o e-mail. E se a compra for reembolsada (status `refunded`), o app bloqueia a entrada mesmo para quem já tinha login.
+
+**Liberar alguém manualmente:** no Supabase, abra Table Editor → `customers` → Insert row, com o e-mail e o status `active`.
+
+**Antes de vender (obrigatório):** o envio de e-mail padrão do Supabase só entrega para os e-mails da sua equipe no Supabase e tem limite baixo por hora. Configure um SMTP próprio em Authentication → Emails → SMTP Settings. O Resend é grátis até 3 mil e-mails por mês. Depois disso:
+- cole `supabase/templates/magic-link.html` no template "Magic link", com o assunto "Seu link para entrar no Florescer 27";
+- em Authentication → URL Configuration, troque a Site URL pela URL da Vercel e adicione `https://SEU-SITE.vercel.app/**` em Redirect URLs.
 
 ### 2. Webhook da Kiwify, para liberar o acesso automaticamente
 1. Instale a CLI do Supabase e rode:
