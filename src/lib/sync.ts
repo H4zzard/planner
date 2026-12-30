@@ -58,27 +58,27 @@ if (typeof document !== 'undefined') {
 }
 
 /**
- * Liga a sincronização para a cliente logada.
- * 1. Se a conta já tem dados, eles entram no app (exceto se este aparelho tem mudanças dela ainda não enviadas).
- * 2. Se a conta ainda não tem dados, o que estava salvo neste aparelho é levado para a conta (migração).
- * 3. Se o aparelho tinha dados de OUTRA pessoa, eles são apagados antes.
+ * Liga a sincronização para a cliente logada. Os dados são da CONTA (e-mail), nunca do aparelho.
+ * 1. O que está no navegador só é aproveitado se foi salvo por esta mesma conta.
+ *    Dados de outra pessoa, ou sem dona conhecida, são apagados do aparelho.
+ * 2. Se a conta já tem dados no banco, eles entram no app
+ *    (exceto se este aparelho tem mudanças desta conta ainda não enviadas: aí elas sobem).
+ * 3. Se a conta ainda não tem dados, ela começa do zero.
  */
 export async function startSync(sb: SupabaseClient, userId: string) {
   stopSync()
-  const owner = localStorage.getItem(OWNER)
+  const mine = localStorage.getItem(OWNER) === userId
   const dirty = localStorage.getItem(DIRTY) === '1'
 
   const { data: row, error } = await sb.from('planner_data').select('data, version').eq('user_id', userId).maybeSingle()
   if (error) throw error
 
-  if (owner && owner !== userId) {
+  if (!mine) {
     setData(() => useStore.getState().resetAll())
     localStorage.removeItem(DIRTY)
   }
-  const localHasUnsaved = owner === userId && dirty
-  let push = false
-  if (row && !localHasUnsaved) setData(() => useStore.setState(migrate(row.data, row.version)))
-  else push = true
+  const push = !row || (mine && dirty)
+  if (!push && row) setData(() => useStore.setState(migrate(row.data, row.version)))
 
   localStorage.setItem(OWNER, userId)
   current = { sb, userId }
