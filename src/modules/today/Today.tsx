@@ -189,7 +189,7 @@ export default function Today() {
                         </Chip>
                       ))}
                     </div>
-                    <p className="mt-2 text-[11px] text-muted/80">Não é conselho médico. Fica só neste aparelho.</p>
+                    <p className="mt-2 text-[11px] text-muted/80">Não é conselho médico.</p>
                   </div>
                 )}
               </div>

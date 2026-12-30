@@ -19,7 +19,7 @@ interface Store extends Data {
   exportData: () => string
 }
 
-const pickData = (s: Store): Data => {
+export const pickData = (s: Store): Data => {
   // remove as funções, sobram só os dados
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(s)) if (typeof v !== 'function') out[k] = v

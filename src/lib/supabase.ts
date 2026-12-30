@@ -17,6 +17,4 @@ export function getSupabase(): Promise<SupabaseClient> {
   return client
 }
 
-// TODO(v2): sincronizar os dados na nuvem.
-// Ideia: tabela "planners" (user_id, data jsonb, updated_at) com RLS por auth.uid();
-// salvar o JSON de useStore.getState().exportData() com debounce e carregar no login.
+// A sincronização dos dados com a conta fica em ./sync.ts (tabela planner_data).

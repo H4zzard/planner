@@ -5,6 +5,7 @@ import { APP } from '@/config'
 import { fmt, iso, addDays } from '@/lib/dates'
 import { cx } from '@/lib/util'
 import { authEnabled, getSupabase } from '@/lib/supabase'
+import { signOutAndClear } from '@/lib/sync'
 import { useStore } from '@/store'
 import { PRESETS, type Mode } from '@/theme/themes'
 import { ThemeOrb } from '@/theme/ThemeOrb'
@@ -229,14 +230,14 @@ export default function Profile() {
             )}
           </Card>
 
-          <Card icon={<Database />} before="Seus" italic="dados" subtitle="Ficam só neste aparelho. Faça backup de vez em quando 💾">
+          <Card icon={<Database />} before="Seus" italic="dados" subtitle={authEnabled ? 'Salvos na sua conta: aparecem em qualquer aparelho em que você entrar 💾' : 'Ficam só neste aparelho. Faça backup de vez em quando 💾'}>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" icon={<Download />} onClick={exportFile}>Exportar backup</Button>
               <Button variant="secondary" icon={<Upload />} onClick={() => fileRef.current?.click()}>Importar</Button>
               <input ref={fileRef} type="file" accept="application/json" hidden onChange={async (e) => {
                 const f = e.target.files?.[0]
                 if (!f) return
-                if (!confirm('Importar vai substituir tudo o que está neste aparelho. Continuar?')) return
+                if (!confirm('Importar vai substituir todos os seus dados atuais. Continuar?')) return
                 const r = s.importData(await f.text())
                 toast(r.ok ? 'Backup restaurado ✨' : r.error!)
                 e.target.value = ''
@@ -245,7 +246,7 @@ export default function Profile() {
             <div className="mt-4 flex flex-wrap gap-2 border-t border-ink/[0.06] pt-4">
               {s.isSample && <Button size="sm" variant="ghost" onClick={() => { if (confirm('Apagar todos os dados de exemplo e começar do zero? Seu nome, cor e preferências ficam.')) { s.clearSample(); toast('Pronto! Página em branco 🤍') } }}>Apagar dados de exemplo</Button>}
               <Button size="sm" variant="danger" onClick={() => { if (confirm('Apagar TUDO deste aparelho? Isso não pode ser desfeito.') && confirm('Tem certeza mesmo? Faça um backup antes se tiver dúvida.')) s.resetAll() }}>Apagar tudo</Button>
-              {authEnabled && <Button size="sm" variant="ghost" onClick={() => getSupabase().then((sb) => sb.auth.signOut())}>Sair da conta</Button>}
+              {authEnabled && <Button size="sm" variant="ghost" onClick={() => getSupabase().then((sb) => signOutAndClear(sb))}>Sair da conta</Button>}
             </div>
           </Card>
         </div>

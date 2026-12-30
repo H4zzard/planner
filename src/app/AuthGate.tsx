@@ -4,39 +4,80 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Button, Field } from '@/components/ui'
 import { APP } from '@/config'
 import { authEnabled, getSupabase } from '@/lib/supabase'
+import { signOutAndClear, startSync, stopSync } from '@/lib/sync'
 import { Brand } from './Layout'
 
-type Status = 'loading' | 'out' | 'inactive' | 'in'
+type Status = 'loading' | 'out' | 'inactive' | 'offline' | 'in'
 
-/** Protege o planner: só entra quem tem compra ativa (tabela customers). */
+/** Protege o planner: só entra quem tem compra ativa (tabela customers) e carrega os dados da conta. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>(authEnabled ? 'loading' : 'in')
   const [session, setSession] = useState<Session | null>(null)
   const [sb, setSb] = useState<SupabaseClient | null>(null)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     if (!authEnabled) return
     let unsub = () => {}
+    let alive = true
+    let syncedUser: string | null = null
     getSupabase().then((supabase) => {
+      if (!alive) return
       setSb(supabase)
       const check = async (s: Session | null) => {
         setSession(s)
-        if (!s) return setStatus('out')
-        const { data } = await supabase.from('customers').select('status').eq('email', s.user.email!.toLowerCase()).maybeSingle()
-        setStatus(data?.status === 'active' ? 'in' : 'inactive')
+        if (!s) {
+          syncedUser = null
+          stopSync()
+          return setStatus('out')
+        }
+        if (syncedUser === s.user.id) return // só renovou o login: já está sincronizado
+        setStatus('loading')
+        try {
+          const { data, error } = await supabase.from('customers').select('status').eq('email', s.user.email!.toLowerCase()).maybeSingle()
+          if (error) throw error
+          if (data?.status !== 'active') {
+            stopSync()
+            return setStatus('inactive')
+          }
+          await startSync(supabase, s.user.id)
+          syncedUser = s.user.id
+          setStatus('in')
+        } catch (e) {
+          console.warn(e)
+          setStatus('offline')
+        }
       }
       supabase.auth.getSession().then(({ data }) => check(data.session))
       const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => void check(s))
       unsub = () => sub.subscription.unsubscribe()
     })
-    return () => unsub()
-  }, [])
+    return () => {
+      alive = false
+      unsub()
+    }
+  }, [retry])
 
   if (status === 'in') return <>{children}</>
   if (status === 'loading' || !sb)
     return (
       <div className="grid min-h-dvh place-items-center">
         <span className="size-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+      </div>
+    )
+  if (status === 'offline')
+    return (
+      <div className="grid min-h-dvh place-items-center p-4">
+        <div className="glass w-full max-w-md rounded-[32px] p-8 text-center">
+          <Brand />
+          <h1 className="serif mt-8 text-3xl">
+            Sem <em className="text-accent">conexão</em>
+          </h1>
+          <p className="mt-3 text-sm text-muted">Não consegui carregar o seu planner agora. Confira a internet e tente de novo.</p>
+          <Button className="mt-6 w-full" onClick={() => setRetry((n) => n + 1)}>
+            Tentar de novo
+          </Button>
+        </div>
       </div>
     )
   return <Login sb={sb} inactive={status === 'inactive'} email={session?.user.email} />
@@ -89,7 +130,7 @@ function Login({ sb, inactive, email: current }: { sb: SupabaseClient; inactive:
               <a href={APP.checkoutUrl}>
                 <Button className="w-full">Quero meu planner</Button>
               </a>
-              <Button variant="ghost" onClick={() => sb.auth.signOut()}>
+              <Button variant="ghost" onClick={() => void signOutAndClear(sb)}>
                 Entrar com outro e-mail
               </Button>
             </div>

@@ -49,3 +49,48 @@ drop trigger if exists only_customers_can_sign_up on auth.users;
 create trigger only_customers_can_sign_up
   before insert on auth.users
   for each row execute function public.only_customers_can_sign_up();
+
+-- ─────────────────────────────────────────────────────────────
+-- Dados do planner de cada cliente (tudo o que ela faz no app, num JSON só).
+-- Cada pessoa só lê e grava a PRÓPRIA linha, e só enquanto a compra estiver ativa.
+create table if not exists public.planner_data (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  data jsonb not null,
+  version int not null default 1,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.planner_data enable row level security;
+
+revoke all on public.planner_data from anon, authenticated;
+grant select, insert, update on public.planner_data to authenticated;
+grant all on public.planner_data to service_role;
+
+create or replace function public.has_active_purchase()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.customers c
+    where lower(c.email) = lower(auth.jwt() ->> 'email') and c.status = 'active'
+  );
+$$;
+
+drop policy if exists "ler os próprios dados" on public.planner_data;
+create policy "ler os próprios dados" on public.planner_data
+  for select to authenticated
+  using (user_id = auth.uid() and public.has_active_purchase());
+
+drop policy if exists "criar os próprios dados" on public.planner_data;
+create policy "criar os próprios dados" on public.planner_data
+  for insert to authenticated
+  with check (user_id = auth.uid() and public.has_active_purchase());
+
+drop policy if exists "salvar os próprios dados" on public.planner_data;
+create policy "salvar os próprios dados" on public.planner_data
+  for update to authenticated
+  using (user_id = auth.uid() and public.has_active_purchase())
+  with check (user_id = auth.uid() and public.has_active_purchase());

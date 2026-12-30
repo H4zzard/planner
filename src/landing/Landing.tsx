@@ -128,7 +128,7 @@ export default function Landing() {
         {[
           [Smartphone, 'Instala como app', 'No iPhone, no Android e no computador.'],
           [WifiOff, 'Funciona offline', 'Seus dias não dependem do sinal.'],
-          [Lock, 'Seus dados são seus', 'Ficam no seu aparelho, com backup em um toque.'],
+          [Lock, 'Seus dados são seus', 'Salvos na sua conta, em qualquer aparelho, com backup em um toque.'],
         ].map(([I, t, d]) => {
           const Icon = I as typeof Smartphone
           return (

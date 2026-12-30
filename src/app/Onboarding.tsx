@@ -100,7 +100,7 @@ export function Onboarding() {
                     <span className="w-5 text-center">🌙</span>
                     <div className="flex-1">
                       <p className="text-sm font-medium">Acompanhar o ciclo</p>
-                      <p className="text-xs text-muted">Opcional, fica só neste aparelho</p>
+                      <p className="text-xs text-muted">Opcional</p>
                     </div>
                     <Toggle label="Ciclo" checked={profile.cycleOn} onChange={(v) => update((d) => void (d.profile.cycleOn = v))} />
                   </div>
