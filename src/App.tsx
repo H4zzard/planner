@@ -22,7 +22,6 @@ const Bucket = lazy(() => import('@/modules/bucket/Bucket'))
 const Challenges = lazy(() => import('@/modules/challenges/Challenges'))
 const Library = lazy(() => import('@/modules/library/Library'))
 const Profile = lazy(() => import('@/modules/profile/Profile'))
-const Landing = lazy(() => import('@/landing/Landing'))
 
 /** Mantém CSS variables, modo escuro, fonte e animações em sincronia com o perfil. */
 function ThemeSync() {
@@ -82,7 +81,6 @@ export default function App() {
       <ThemeSync />
       <Suspense fallback={<Loading />}>
         <Routes>
-          <Route path="/vendas" element={<Landing />} />
           <Route
             path="/*"
             element={

@@ -5,7 +5,7 @@ export const APP = {
   year: 2027,
   tagline: 'Sua vida inteira, em um planner só.',
   /** Link do checkout (Kiwify / Hotmart) usado na landing page. */
-  checkoutUrl: 'https://pay.kiwify.com.br/SEU-LINK',
+  checkoutUrl: 'https://pay.kiwify.com.br/nskkCXK',
   price: 'R$ 47',
   priceFrom: 'R$ 97',
 }
