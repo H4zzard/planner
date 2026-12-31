@@ -8,4 +8,6 @@ export const APP = {
   checkoutUrl: 'https://pay.kiwify.com.br/nskkCXK',
   price: 'R$ 47',
   priceFrom: 'R$ 97',
+  /** Email de suporte e reembolso mostrado no Perfil. */
+  supportEmail: 'invaeducacao@gmail.com',
 }

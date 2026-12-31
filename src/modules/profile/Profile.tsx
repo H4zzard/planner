@@ -1,4 +1,4 @@
-import { Download, LayoutGrid, Moon, Palette, Smartphone, SlidersHorizontal, Sun, SunMoon, Upload, User, Database, Pipette } from 'lucide-react'
+import { Copy, Download, LayoutGrid, LifeBuoy, Mail, Moon, Palette, Smartphone, SlidersHorizontal, Sun, SunMoon, Upload, User, Database, Pipette } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Card, Chip, Field, Modal, PageHeader, Photo, PhotoInput, Toggle, toast } from '@/components/ui'
 import { APP } from '@/config'
@@ -251,6 +251,16 @@ export default function Profile() {
           </Card>
         </div>
       </div>
+
+      <Card className="mt-5" icon={<LifeBuoy />} before="" italic="Suporte" subtitle="Precisa de ajuda ou quer pedir reembolso? Fale com a gente">
+        <p className="text-sm text-muted">Para qualquer suporte necessário ou reembolso, entre em contato pelo email:</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <a href={`mailto:${APP.supportEmail}`} className="inline-flex items-center gap-2 rounded-xl bg-accent-soft px-3.5 py-2 text-sm font-semibold text-accent transition hover:brightness-95">
+            <Mail className="size-4" />{APP.supportEmail}
+          </a>
+          <Button size="sm" variant="ghost" icon={<Copy />} onClick={() => navigator.clipboard?.writeText(APP.supportEmail).then(() => toast('Email copiado 📋'), () => toast(APP.supportEmail))}>Copiar</Button>
+        </div>
+      </Card>
 
       <Modal open={customOpen} onClose={() => setCustomOpen(false)} title={<span>Sua <em className="text-accent">cor</em></span>} footer={<Button onClick={() => setCustomOpen(false)}>Pronto</Button>}>
         <p className="mb-4 text-sm text-muted">Escolha uma cor e o app cria um tema inteiro, harmonizado, a partir dela.</p>
